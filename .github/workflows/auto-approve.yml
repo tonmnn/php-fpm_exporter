@@ -1,13 +1,16 @@
 name: Auto approve
 
-on:
-  pull_request_target
+on: pull_request
+
+permissions:
+  pull-requests: write
 
 jobs:
   auto-approve:
     runs-on: ubuntu-latest
+    if: >-
+      (github.event.pull_request.user.login == 'dependabot[bot]' ||
+      github.event.pull_request.user.login == 'renovate[bot]') &&
+      github.actor == github.event.pull_request.user.login
     steps:
     - uses: hmarr/auto-approve-action@v4
-      if: github.actor == 'dependabot[bot]' || github.actor == 'renovate[bot]'
-      with:
-        github-token: "${{ secrets.GITHUB_TOKEN }}"
