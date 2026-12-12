@@ -1,7 +1,10 @@
 name: Test PR
 on:
-  pull_request_target:
+  pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
 
@@ -29,12 +32,16 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
 
     - name: Checkout
       uses: actions/checkout@v7
       with:
-        ref: "refs/pull/${{ github.event.number }}/merge"
+        # Full history lets SonarCloud attribute changes correctly
+        fetch-depth: 0
 
     - name: Setup Go
       uses: actions/setup-go@v7.1.0
@@ -46,6 +53,11 @@ jobs:
       run: go test -coverprofile cover.out ./...
 
     - name: SonarCloud Scan
+      # Fork and Dependabot runs don't get SONAR_TOKEN
+      if: >-
+        github.event_name != 'pull_request' ||
+        (github.event.pull_request.head.repo.full_name == github.repository &&
+        github.actor != 'dependabot[bot]')
       uses: SonarSource/sonarqube-scan-action@v8.5.1
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -54,12 +66,14 @@ jobs:
   image-scan:
     name: Image Scan
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
     - name: Checkout
       uses: actions/checkout@v7
       with:
         fetch-depth: 0
-        ref: "refs/pull/${{ github.event.number }}/merge"
 
     - name: Setup Go
       uses: actions/setup-go@v7.1.0
